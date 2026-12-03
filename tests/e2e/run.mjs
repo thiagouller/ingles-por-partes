@@ -106,7 +106,51 @@ async function run(colorScheme, userAgent) {
       await study.screenshot({ path: path.join(DOCS, 'pagina-de-estudo.png'), fullPage: true });
     }
 
-    // 3. Erro do tradutor aparece com mensagem clara
+    // 3. Palavra acesa enquanto a voz fala (voz simulada: aqui não há som)
+    await study.evaluate(() => {
+      window.__u = [];
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+      const fake = { cancel() { window.__u = []; }, speak(u) { window.__u.push(u); }, getVoices: () => [], addEventListener() {} };
+      Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true });
+    });
+    const lit = async () => study.evaluate(() => ({
+      word: [...document.querySelectorAll('#res .ipp-phrase .ipp-w.on')].map(x => x.textContent).join(' '),
+      table: [...document.querySelectorAll('#res .ipp-tbl .ipp-w.on')].map(x => x.textContent).join(' '),
+      chunk: [...document.querySelectorAll('#res .ipp-ch.on')].map(x => x.dataset.i).join(),
+      row: [...document.querySelectorAll('#res .ipp-row.on')].map(x => x.dataset.i).join(),
+      stop: !document.querySelector('#res [data-act=stop]').hidden,
+    }));
+    const text = 'The question or instruction you give to ChatGPT is often called a prompt.';
+    await study.locator('#res .ipp-ctrl [data-act=play]').click();
+    assert.deepEqual(await study.evaluate(() => __u.map(u => u.text)), [text]);
+    await study.evaluate(() => __u[0].onstart());
+    assert.deepEqual(await lit(), { word: 'The', table: 'The', chunk: '0', row: '0', stop: true });
+    // voz que informa a palavra (Edge, Windows)
+    await study.evaluate(i => __u[0].onboundary({ name: 'word', charIndex: i }), text.indexOf('instruction'));
+    assert.deepEqual(await lit(), { word: 'instruction', table: 'instruction', chunk: '1', row: '1', stop: true });
+    await study.evaluate(i => __u[0].onboundary({ name: 'word', charIndex: i }), text.indexOf('prompt'));
+    assert.equal((await lit()).word, 'prompt');
+    await study.evaluate(() => __u[0].onend({ type: 'end' }));
+    assert.deepEqual(await lit(), { word: '', table: '', chunk: '', row: '', stop: false });
+    // voz que não informa (Google no Chrome): a palavra avança pela estimativa de tempo
+    await study.locator('#res .ipp-ctrl [data-act=play]').click();
+    await study.evaluate(() => __u[0].onstart());
+    await study.waitForTimeout(900);
+    const moved = await lit();
+    assert.notEqual(moved.word, 'The', 'a estimativa avançou');
+    assert.notEqual(moved.word, '', 'alguma palavra acesa');
+    await study.evaluate(() => __u[0].onend({ type: 'end' }));
+    const cal = await study.evaluate(async () => (await chrome.storage.local.get('voiceCal')).voiceCal);
+    assert.equal(Object.keys(cal || {}).length, 1, 'velocidade da voz aprendida');
+    // ouvir por partes: cada parte é uma fala, e a primeira palavra da parte acende
+    await study.locator('#res [data-act=parts]').click();
+    assert.equal(await study.evaluate(() => __u.length), 6);
+    await study.evaluate(() => __u[3].onstart());
+    assert.deepEqual(await lit(), { word: 'to', table: 'to', chunk: '3', row: '3', stop: true });
+    await study.locator('#res [data-act=stop]').click();
+    assert.deepEqual(await lit(), { word: '', table: '', chunk: '', row: '', stop: false });
+
+    // 4. Erro do tradutor aparece com mensagem clara
     await sw.evaluate(() => { self.fetch = async () => new Response('', { status: 429 }); });
     await study.locator('#q').fill('Another sentence to test errors.');
     await study.locator('#f button[type=submit]').click();

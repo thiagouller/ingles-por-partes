@@ -39,3 +39,59 @@ test('reconhece o navegador', () => {
   assert.equal(IPP.browser(base, { userAgentData: { brands: [{ brand: 'Opera' }] } }), 'opera');
   assert.equal(IPP.browser(base, { brave: {} }), 'brave');
 });
+
+// ---------- Palavra por palavra ----------
+const words = s => IPP.tokens(s).map(t => t.w);
+
+test('separa as palavras e guarda a posição de cada uma', () => {
+  const text = "Don't stop, GPT-4 is 3.5x faster.";
+  assert.deepEqual(words(text), ["don't", 'stop', 'gpt-4', 'is', '3.5x', 'faster']);
+  const t = IPP.tokens(text);
+  assert.equal(text.slice(t[2].s, t[2].e), 'GPT-4');
+  assert.deepEqual(words('It’s fine'), ["it's", 'fine']);
+});
+
+test('divide o texto em frases', () => {
+  assert.deepEqual(IPP.sentences('When you ask a question, the model answers. It generates text! Done?'),
+    ['When you ask a question, the model answers.', 'It generates text!', 'Done?']);
+  assert.deepEqual(IPP.sentences('It costs 3.5 dollars. Ok'), ['It costs 3.5 dollars.', 'Ok']);
+  assert.deepEqual(IPP.sentences('He said "stop." Then left.'), ['He said "stop."', 'Then left.']);
+  assert.deepEqual(IPP.sentences('  '), []);
+});
+
+test('sabe a parte de cada palavra', () => {
+  const L = IPP.layout([{ en: 'The question' }, { en: 'or instruction' }, { en: 'you give' }]);
+  assert.deepEqual(L.start, [0, 2, 4]);
+  assert.deepEqual(L.of, [0, 0, 1, 1, 2, 2]);
+  assert.deepEqual(L.words, ['the', 'question', 'or', 'instruction', 'you', 'give']);
+});
+
+test('liga a palavra falada à palavra das partes, mesmo com diferenças', () => {
+  const parts = ['when', 'you', 'ask', 'a', 'question', 'the', 'model'];
+  assert.deepEqual(IPP.align(parts, parts), [0, 1, 2, 3, 4, 5, 6]);
+  // uma palavra a mais na fala e uma que falta nas partes
+  assert.deepEqual(IPP.align(['when', 'you', 'really', 'ask', 'question', 'the', 'model'], parts), [0, 1, null, 2, 4, 5, 6]);
+  assert.deepEqual(IPP.align(['x', 'y'], []), [null, null]);
+});
+
+test('estima quando cada palavra começa, com pausa na pontuação', () => {
+  const plan = (s, cps = 10) => IPP.schedule(s, IPP.tokens(s), cps);
+  const a = plan('one two three');
+  assert.deepEqual(a.at, [0, 400, 800]);        // "one " = 4 letras = 0,4 s a 10 letras/s
+  assert.equal(a.total, 14);
+  assert.ok(plan('one, two').at[1] > plan('one two').at[1], 'vírgula faz pausa');
+  assert.ok(plan('one. Two').at[1] > plan('one, two').at[1], 'ponto faz pausa maior');
+  assert.equal(plan('one two', 20).at[1], 200, 'voz mais rápida, palavras mais cedo');
+});
+
+test('aprende a velocidade da voz', () => {
+  IPP.cal = {};
+  IPP.learn('Google US English|1', 60, 4000);   // 60 letras em 4 s = 15 letras/s
+  assert.equal(IPP.cal['Google US English|1'], 15);
+  IPP.learn('Google US English|1', 100, 5000);  // 20 letras/s: média ponderada
+  assert.equal(IPP.cal['Google US English|1'], 17);
+  IPP.learn('x|1', 50, 100);                    // fala curta demais: não conta
+  assert.equal(IPP.cal['x|1'], undefined);
+  IPP.learn('y|1', 500, 1000);                  // valor absurdo: limitado
+  assert.equal(IPP.cal['y|1'], 40);
+});
