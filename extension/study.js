@@ -114,16 +114,19 @@
   function stopMic() { if (rec) { try { rec.stop(); } catch (_) {} } }
 
   const MIC_ERR = {
-    'not-allowed': 'O Chrome bloqueou o microfone. Clique no ícone do microfone na barra de endereço, escolha Permitir e tente de novo.',
-    'service-not-allowed': 'O Chrome bloqueou o reconhecimento de voz nesta página.',
+    'not-allowed': 'O navegador bloqueou o microfone. Clique no ícone do microfone na barra de endereço, escolha Permitir e tente de novo.',
+    'service-not-allowed': 'O navegador bloqueou o reconhecimento de voz nesta página.',
     'no-speech': 'Não ouvi nada. Aperte “Falar a frase” e leia em voz alta.',
     'audio-capture': 'Nenhum microfone encontrado.',
-    'network': 'O reconhecimento de voz do Chrome precisa de internet.',
+    'network': 'O reconhecimento de voz não respondeu. Ele precisa de internet e funciona no Google Chrome e no Microsoft Edge.',
   };
 
-  if (!SR) {
+  // Opera e Brave têm o objeto de reconhecimento de voz, mas o serviço não funciona neles.
+  const BROWSER = IPP.browser();
+  const NO_SPEECH = { opera: 'Opera', brave: 'Brave' };
+  if (!SR || NO_SPEECH[BROWSER]) {
     $('#mic').hidden = true;
-    $('#micHelp').textContent = 'Este navegador não tem reconhecimento de voz. No Google Chrome esta parte funciona.';
+    $('#micHelp').textContent = `A prática de fala usa o reconhecimento de voz do navegador, que o ${NO_SPEECH[BROWSER] || 'seu navegador'} não oferece. Ela funciona no Google Chrome e no Microsoft Edge. Você ainda pode ouvir a frase e clicar nas palavras abaixo.`;
   }
 
   $('#mic').addEventListener('click', async () => {
@@ -272,7 +275,11 @@
   $('#key').addEventListener('change', async e => { await IPP.saveSettings({ apiKey: e.target.value.trim() }); if (lastText) study(lastText); });
   $('#model').value = IPP.settings.model || 'claude-opus-5-5';
   $('#model').addEventListener('change', async e => { await IPP.saveSettings({ model: e.target.value }); if (lastText) study(lastText); });
-  $('#shortcuts').addEventListener('click', () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' }));
+  const SHORTCUTS = { edge: 'edge://extensions/shortcuts', opera: 'opera://extensions/shortcuts' };
+  $('#shortcuts').addEventListener('click', async () => {
+    try { await chrome.tabs.create({ url: SHORTCUTS[BROWSER] || 'chrome://extensions/shortcuts' }); }
+    catch (_) { $('#shortcutHelp').hidden = false; }
+  });
 
   chrome.storage.onChanged.addListener(c => {
     if (c.notebook) renderBook();

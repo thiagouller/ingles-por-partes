@@ -52,7 +52,7 @@ function mockNetwork() {
   };
 }
 
-async function run(colorScheme) {
+async function run(colorScheme, userAgent) {
   const server = http.createServer((req, res) => {
     if (req.url !== '/') { res.writeHead(404).end(); return; }
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(LESSON);
@@ -61,7 +61,7 @@ async function run(colorScheme) {
   const site = `http://127.0.0.1:${server.address().port}/`;
   const profile = mkdtempSync(path.join(tmpdir(), 'ipp-'));
   const ctx = await chromium.launchPersistentContext(profile, {
-    channel: 'chromium', headless: true, colorScheme, viewport: { width: 1280, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1,
+    channel: 'chromium', headless: true, colorScheme, ...(userAgent ? { userAgent } : {}), viewport: { width: 1280, height: 800 }, deviceScaleFactor: SHOTS ? 2 : 1,
     args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`],
   });
   const errors = [];
@@ -99,6 +99,9 @@ async function run(colorScheme) {
     assert.equal(await study.locator('#list li').count(), 1, 'frase salva aparece no caderno');
     assert.equal(await study.locator('#res [data-act=speed][aria-pressed=true]').textContent(), 'Devagar', 'velocidade lembrada');
     assert.equal(await study.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'sem rolagem lateral');
+    // Prática de fala: disponível no Chrome; no Opera o botão some e aparece uma explicação
+    assert.equal(await study.locator('#mic').isVisible(), !userAgent, 'botão do microfone');
+    if (userAgent) assert.match(await study.locator('#micHelp').textContent(), /Opera não oferece/);
     if (SHOTS && colorScheme === 'light') {
       await study.screenshot({ path: path.join(DOCS, 'pagina-de-estudo.png'), fullPage: true });
     }
@@ -111,7 +114,7 @@ async function run(colorScheme) {
     assert.match(await study.locator('.ipp-err').textContent(), /limitou as consultas/);
 
     assert.deepEqual(errors, [], 'nenhum erro de JavaScript');
-    console.log(`ok - ${colorScheme}`);
+    console.log(`ok - ${colorScheme}${userAgent ? ' (simulando o Opera)' : ''}`);
   } finally {
     await ctx.close();
     server.close();
@@ -120,4 +123,4 @@ async function run(colorScheme) {
 }
 
 await run('light');
-await run('dark');
+await run('dark', 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 OPR/124.0.0.0');

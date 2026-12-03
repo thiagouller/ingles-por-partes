@@ -57,7 +57,18 @@ Decisões técnicas:
 3. Clique em **Carregar sem compactação** e escolha a pasta `extension`.
 4. Recarregue as abas abertas, selecione uma frase em inglês e clique em **Estudar**.
 
-Dica: em **Configurações**, na página de estudo, escolha a voz "Google US English".
+Dica: em **Configurações**, na página de estudo, escolha a voz "Google US English" (Chrome) ou uma voz "Natural" (Edge).
+
+### Outros navegadores
+
+A mesma pasta `extension` funciona em qualquer navegador baseado no Chromium:
+
+| Navegador | Onde carregar | Observações |
+|---|---|---|
+| Google Chrome | `chrome://extensions` → Carregar sem compactação | tudo funciona |
+| Microsoft Edge | `edge://extensions` → Carregar descompactada | escolhe sozinho as vozes "Natural" da Microsoft, que são as mais naturais |
+| Opera | `opera://extensions` → Carregar sem compactação | tudo funciona, menos a prática de fala, porque o Opera não oferece o reconhecimento de voz |
+| Brave | `brave://extensions` → Carregar sem compactação | como no Opera |
 
 ## Testes
 
@@ -82,7 +93,7 @@ extension/
   content.js        botão "Estudar" e painel nos sites
   study.html/.css/.js  página de estudo, prática de fala, caderno, configurações
 tests/
-  unit/             testes da lógica de análise
+  unit/             testes da análise, da escolha de voz e da detecção de navegador
   e2e/              teste no navegador com Playwright
 docs/               capturas de tela
 ```
@@ -91,7 +102,7 @@ docs/               capturas de tela
 
 - Projeto de **uso pessoal**. A tradução gratuita usa o mesmo endereço do Google Tradutor que o site usa, sem ser uma API oficial. Para um produto, o certo seria usar a Cloud Translation API ou a DeepL API.
 - A qualidade da voz depende das vozes instaladas no sistema e no Chrome.
-- A prática de fala usa o reconhecimento de voz do Chrome, que precisa de internet e da permissão do microfone.
+- A prática de fala usa o reconhecimento de voz do navegador, que precisa de internet e da permissão do microfone, e só funciona no Chrome e no Edge.
 
 ## Licença
 

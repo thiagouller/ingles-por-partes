@@ -92,13 +92,26 @@ color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,s
     },
 
     // ---------- Voz ----------
+    // 'chrome' | 'edge' | 'opera' | 'brave' — todos usam a mesma extensão (Chromium)
+    browser(ua = (globalThis.navigator && navigator.userAgent) || '', nav = globalThis.navigator || {}) {
+      if (/\bOPR\//.test(ua) || (nav.userAgentData && (nav.userAgentData.brands || []).some(b => /Opera/i.test(b.brand)))) return 'opera';
+      if (/\bEdg\//.test(ua)) return 'edge';
+      if (nav.brave) return 'brave';
+      return 'chrome';
+    },
     englishVoices() {
       try { return speechSynthesis.getVoices().filter(v => /^en([-_]|$)/i.test(v.lang)); } catch (_) { return []; }
     },
+    // Ordem: a voz escolhida nas configurações; as vozes "Natural" do Edge; a voz do Google no Chrome;
+    // qualquer voz americana; qualquer voz em inglês.
+    pickVoice(voices, saved) {
+      const en = (voices || []).filter(v => /^en([-_]|$)/i.test(v.lang));
+      const us = v => /en[-_]US/i.test(v.lang);
+      return en.find(v => saved && v.name === saved) || en.find(v => us(v) && /Natural/i.test(v.name))
+        || en.find(v => v.name === 'Google US English') || en.find(us) || en[0] || null;
+    },
     voice() {
-      const vs = IPP.englishVoices();
-      return vs.find(v => v.name === IPP.settings.voiceName) || vs.find(v => v.name === 'Google US English')
-        || vs.find(v => /en[-_]US/i.test(v.lang)) || vs[0] || null;
+      try { return IPP.pickVoice(speechSynthesis.getVoices(), IPP.settings.voiceName); } catch (_) { return null; }
     },
     // lines: [{text, id}] — onMark(id) avisa qual parte está tocando (null no fim)
     speak(lines, onMark) {
