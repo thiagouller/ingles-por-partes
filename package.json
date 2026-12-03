@@ -1,0 +1,16 @@
+{
+  "name": "ingles-por-partes",
+  "version": "1.0.0",
+  "description": "Extensão do Chrome para estudar inglês: tradução, explicação por partes, pronúncia e prática de fala.",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.js",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "screenshots": "node tests/e2e/run.mjs --screenshots",
+    "zip": "cd extension && zip -qr ../ingles-por-partes.zip ."
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

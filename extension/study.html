@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inglês por partes</title>
+<link rel="icon" href="icons/32.png">
+<link rel="stylesheet" href="study.css">
+</head>
+<body class="ipp">
+<header class="top">
+  <div class="wrap">
+    <h1>Inglês por partes</h1>
+    <p class="lead">Cole uma frase do curso aqui, ou selecione um texto em qualquer site e clique em <b>Estudar</b>.</p>
+    <form id="f" class="ask">
+      <label class="ipp-sr" for="q">Frase em inglês</label>
+      <textarea id="q" rows="2" placeholder="Cole aqui uma frase em inglês…"></textarea>
+      <div class="ask-row">
+        <button class="ipp-primary" type="submit">Estudar</button>
+        <span class="hint">ou Ctrl + Enter</span>
+      </div>
+    </form>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="res" class="card" aria-live="polite"></section>
+
+  <section id="practice" class="card">
+    <div class="sec-head">
+      <h2>Agora fale você</h2>
+      <button id="mic" class="ipp-primary" type="button">Falar a frase</button>
+    </div>
+    <p class="ipp-mut" id="micHelp">Ouça a frase, aperte <b>Falar a frase</b> e leia em voz alta. As palavras que o Chrome entender ficam verdes; clique numa palavra para ouvi-la.</p>
+    <p id="target" class="target"></p>
+    <p id="heard" class="heard"></p>
+    <p id="score" class="score"></p>
+  </section>
+
+  <section id="book" class="card">
+    <div class="sec-head">
+      <h2>Meu caderno <span id="count" class="ipp-mut"></span></h2>
+      <button id="review" type="button">Revisar frases</button>
+    </div>
+    <div id="card" class="flash" hidden>
+      <p class="flash-n ipp-mut" id="cardN"></p>
+      <p class="flash-en" id="cardEn"></p>
+      <p class="flash-pt" id="cardPt" hidden></p>
+      <div class="ipp-ctrl">
+        <button class="ipp-primary" id="cardPlay" type="button">Ouvir</button>
+        <button id="cardShow" type="button">Mostrar tradução</button>
+        <button id="cardNext" type="button">Próxima</button>
+        <button id="cardStudy" type="button">Estudar esta</button>
+        <button id="cardClose" type="button">Fechar</button>
+      </div>
+    </div>
+    <label class="ipp-sr" for="search">Buscar no caderno</label>
+    <input id="search" type="search" placeholder="Buscar no caderno">
+    <ul id="list" class="list"></ul>
+    <p id="empty" class="ipp-mut" hidden>Nenhuma frase salva ainda. Clique em <b>Salvar no caderno</b> (ou <b>Salvar</b> no painel dos sites) para guardar as frases que quer revisar.</p>
+  </section>
+
+  <section id="settings" class="card">
+    <h2>Configurações</h2>
+    <div class="grid">
+      <label>Voz em inglês
+        <select id="voice"></select>
+      </label>
+      <div class="end"><button id="testVoice" type="button">Testar voz</button></div>
+    </div>
+    <label class="chk"><input type="checkbox" id="bubble"> <span>Mostrar o botão <b>Estudar</b> quando eu selecionar um texto</span></label>
+    <fieldset>
+      <legend>Quem faz a explicação por partes</legend>
+      <label class="chk"><input type="radio" name="engine" value="google"> Google Tradutor: grátis, sem cadastro</label>
+      <label class="chk"><input type="radio" name="engine" value="claude"> Claude: mais detalhada, mostra como cada parte soa e dá dicas de gramática. Usa a sua chave da API Anthropic, cobrada por uso.</label>
+      <div id="claudeOpts" class="grid">
+        <label>Chave da API Anthropic
+          <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+        </label>
+        <label>Modelo
+          <select id="model">
+            <option value="claude-opus-5-5">Claude Opus 5.5 (melhor explicação)</option>
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5</option>
+            <option value="claude-haiku-5-5">Claude Haiku 5.5 (mais barato)</option>
+          </select>
+        </label>
+        <p class="ipp-mut span">A chave fica guardada só neste navegador. Sem chave, a extensão usa o Google Tradutor.</p>
+      </div>
+    </fieldset>
+    <p class="ipp-mut">Atalho de teclado: <b>Alt + Shift + E</b> estuda o texto selecionado. <button id="shortcuts" type="button" class="linkish">Mudar atalho</button></p>
+  </section>
+</main>
+<script src="core.js"></script>
+<script src="study.js"></script>
+</body>
+</html>
